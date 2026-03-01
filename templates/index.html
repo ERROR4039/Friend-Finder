@@ -2,84 +2,204 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Friend Finder Chat</title>
 <style>
-  body { font-family: Arial, sans-serif; margin:0; height:100vh; display:flex; flex-direction:column; }
-  
-  /* Login Page */
-  #login { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; }
-  #login input { margin:10px; padding:10px; width:200px; }
-  #login button { padding:10px 20px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body, html { font-family: Arial, sans-serif; height: 100%; }
+
+  /* Login */
+  #login { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; }
+  #login input { margin: 10px 0; padding: 10px; width: 200px; }
+  #login button { padding: 10px 20px; cursor: pointer; }
 
   /* Main App */
-  #app { display:flex; height:100%; }
-  
-  /* Sidebar */
-  #sidebar { width:200px; background-color:#f1f1f1; padding:10px; border-left:1px solid #ccc; }
-  #sidebar h3 { margin-top:0; }
-  #sidebar ul { list-style:none; padding:0; }
-  #sidebar li { padding:8px; cursor:pointer; }
-  #sidebar li:hover { background-color:#ddd; }
+  #app { display: none; height: 100%; flex-direction: column; }
 
-  /* Chat Area */
-  #chat { flex:1; display:flex; flex-direction:column; border-right:1px solid #ccc; }
-  #messages { flex:1; padding:10px; overflow-y:auto; background-color:#fafafa; }
-  .message { margin-bottom:10px; }
-  .message strong { color:#333; }
-  #members { padding:10px; border-top:1px solid #ccc; background-color:#eee; }
-  #newMessageDiv { padding:10px; border-top:1px solid #ccc; }
-  #newMessageDiv input { width:80%; padding:8px; }
-  #newMessageDiv button { padding:8px 12px; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 10px; background-color: #4A90E2; color: white; }
+  header h2 { font-size: 1.2rem; }
+  #friendRequests { cursor: pointer; position: relative; }
+  #friendRequests span { background: red; color: white; border-radius: 50%; padding: 2px 6px; font-size: 0.8rem; position: absolute; top: -5px; right: -10px; }
+
+  main { display: flex; flex: 1; overflow: hidden; }
+
+  #sidebar { width: 220px; background: #f1f1f1; padding: 10px; overflow-y: auto; }
+  #sidebar h3 { margin-bottom: 5px; }
+  #sidebar ul { list-style: none; padding: 0; margin-bottom: 15px; }
+  #sidebar li { padding: 8px; cursor: pointer; border-radius: 4px; }
+  #sidebar li:hover { background: #ddd; }
+
+  #chat { flex: 1; display: flex; flex-direction: column; border-left: 1px solid #ccc; }
+  #messages { flex: 1; padding: 10px; overflow-y: auto; background: #fafafa; }
+  .message { margin-bottom: 10px; }
+  .message strong { color: #333; }
+  #members { padding: 10px; border-top: 1px solid #ccc; background: #eee; font-size: 0.9rem; }
+
+  #newMessageContainer { display: flex; padding: 10px; border-top: 1px solid #ccc; }
+  #newMessage { flex: 1; padding: 8px; margin-right: 5px; }
+  #sendMessage { padding: 8px 12px; cursor: pointer; }
+
+  #searchFriendContainer { margin-bottom: 10px; }
+  #searchFriend { width: 100%; padding: 6px; }
+
+  /* Mobile */
+  @media (max-width: 768px) {
+    main { flex-direction: column; }
+    #sidebar { width: 100%; height: 150px; display: flex; overflow-x: auto; }
+    #sidebar ul { display: flex; flex-direction: row; margin-right: 10px; overflow-x: auto; white-space: nowrap; }
+    #sidebar li { display: inline-block; margin-right: 5px; }
+    #chat { flex: 1; border-left: none; }
+  }
 </style>
 </head>
 <body>
 
-{% if not username %}
-<!-- LOGIN FORM -->
+<!-- Login -->
 <div id="login">
   <h1>Friend Finder Chat</h1>
-  <form method="post">
-    <input type="text" name="username" placeholder="Enter username" required>
-    <button type="submit">Login</button>
-  </form>
+  <input type="text" placeholder="Username" id="username">
+  <button id="loginBtn">Login</button>
 </div>
-{% else %}
-<!-- MAIN APP -->
-<div id="app">
-  <!-- Chat Area -->
-  <div id="chat">
-    <div id="messages">
-      <p>Select a friend or group from the sidebar</p>
-    </div>
-    <div id="members">
-      <p>Members will appear here</p>
-    </div>
-    <div id="newMessageDiv">
-      <input type="text" id="newMessage" placeholder="Type a message...">
-      <button onclick="sendMessage()">Send</button>
-    </div>
-  </div>
 
-  <!-- Sidebar -->
-  <div id="sidebar">
-    <h3>Friends</h3>
-    <ul id="friendsList">
-      <li onclick="showChat('Alice')">Alice</li>
-      <li onclick="showChat('Bob')">Bob</li>
-    </ul>
-    <h3>Groups</h3>
-    <ul id="groupsList">
-      <li onclick="showChat('Study Group')">Study Group</li>
-      <li onclick="showChat('Gaming')">Gaming</li>
-    </ul>
-  </div>
+<!-- App -->
+<div id="app">
+  <header>
+    <h2 id="currentUser"></h2>
+    <div id="friendRequests">
+      Friend Requests <span id="requestCount">0</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Sidebar -->
+    <div id="sidebar">
+      <div id="searchFriendContainer">
+        <input type="text" id="searchFriend" placeholder="Search username...">
+      </div>
+
+      <h3>Friends</h3>
+      <ul id="friendsList"></ul>
+
+      <h3>Groups</h3>
+      <ul id="groupsList"></ul>
+    </div>
+
+    <!-- Chat Area -->
+    <div id="chat">
+      <div id="messages"><p>Select a friend or group from the sidebar</p></div>
+      <div id="members"><p>Members will appear here</p></div>
+      <div id="newMessageContainer">
+        <input type="text" id="newMessage" placeholder="Type a message...">
+        <button id="sendMessage">Send</button>
+      </div>
+    </div>
+  </main>
 </div>
-{% endif %}
+
 
 <script>
+let currentUser = null;
 let currentChat = null;
+let users = [];
+let friends = [];
+let groups = [];
+let friendRequests = [];
 
-function showChat(name){
+/* Login */
+document.getElementById("loginBtn").addEventListener("click", () => {
+  const username = document.getElementById("username").value.trim();
+  if (!username) return alert("Please enter a username");
+  currentUser = username;
+  document.getElementById("login").style.display = "none";
+  document.getElementById("app").style.display = "flex";
+  document.getElementById("currentUser").textContent = "Logged in as: " + currentUser;
+  loadUserData();
+});
+
+/* Load Friends, Groups, Users */
+function loadUserData() {
+  fetch('/get_user_data/' + currentUser)
+    .then(res => res.json())
+    .then(data => {
+      users = data.allUsers;
+      friends = data.friends;
+      groups = data.groups;
+      friendRequests = data.friendRequests;
+      updateSidebar();
+      updateRequestCount();
+    });
+}
+
+/* Update Sidebar */
+function updateSidebar(searchResults = null) {
+  const friendsUl = document.getElementById("friendsList");
+  const groupsUl = document.getElementById("groupsList");
+
+  friendsUl.innerHTML = "";
+  groupsUl.innerHTML = "";
+
+  const friendsToShow = searchResults || friends;
+
+  friendsToShow.forEach(f => {
+    const li = document.createElement("li");
+    if (searchResults) {
+      li.textContent = f + " (click to send request)";
+      li.onclick = () => sendFriendRequest(f);
+    } else {
+      li.textContent = f;
+      li.onclick = () => showChat(f);
+    }
+    friendsUl.appendChild(li);
+  });
+
+  groups.forEach(g => {
+    const li = document.createElement("li");
+    li.textContent = g;
+    li.onclick = () => showChat(g);
+    groupsUl.appendChild(li);
+  });
+}
+
+/* Friend Requests */
+function updateRequestCount() {
+  document.getElementById("requestCount").textContent = friendRequests.length;
+}
+
+document.getElementById("friendRequests").addEventListener("click", () => {
+  if(friendRequests.length === 0) return alert("No pending friend requests");
+
+  friendRequests.forEach(req => {
+    const accept = confirm(`${req.sender} wants to be your friend. Accept?`);
+    if(accept) {
+      fetch("/accept_friend_request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sender: req.sender, receiver: currentUser })
+      }).then(() => loadUserData());
+    }
+  });
+});
+
+/* Search Users */
+document.getElementById("searchFriend").addEventListener("input", () => {
+  const term = document.getElementById("searchFriend").value.toLowerCase().trim();
+  if (!term) return updateSidebar(); // show full friends list
+
+  const filtered = users.filter(u => u.toLowerCase().includes(term) && u !== currentUser && !friends.includes(u));
+  updateSidebar(filtered);
+});
+
+/* Send Friend Request */
+function sendFriendRequest(username) {
+  fetch("/send_friend_request", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sender: currentUser, receiver: username })
+  }).then(() => alert("Friend request sent to " + username));
+}
+
+/* Show Chat */
+function showChat(name) {
   currentChat = name;
   fetch("/get_chat/" + name)
     .then(res => res.json())
@@ -88,38 +208,43 @@ function showChat(name){
       const membersDiv = document.getElementById("members");
 
       messagesDiv.innerHTML = "";
-      chat.messages.forEach(msg=>{
+      chat.messages.forEach(msg => {
         const p = document.createElement("p");
-        p.className="message";
-        p.innerHTML = msg;
+        p.className = "message";
+        p.innerHTML = `<strong>${msg.sender}:</strong> ${msg.content}`;
         messagesDiv.appendChild(p);
       });
 
       membersDiv.innerHTML = "<strong>Members:</strong> " + chat.members.join(", ");
-      messagesDiv.scrollTop = messagesDiv.scrollHeight; // auto scroll
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
     });
 }
 
-function sendMessage(){
-  const input = document.getElementById("newMessage");
-  const message = input.value;
-  if(!message || !currentChat) return;
+/* Send Message */
+document.getElementById("sendMessage").addEventListener("click", () => {
+  const msgInput = document.getElementById("newMessage");
+  const content = msgInput.value.trim();
+  if (!currentChat || !content) return;
 
   fetch("/send_message", {
     method: "POST",
-    headers: {"Content-Type":"application/json"},
-    body: JSON.stringify({chat:currentChat, message:message})
-  }).then(res=>res.json())
-    .then(()=> {
-      input.value="";
-      showChat(currentChat);
-    });
-}
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sender: currentUser, chat: currentChat, content })
+  }).then(() => {
+    msgInput.value = "";
+    appendMessage({ sender: currentUser, content });
+  });
+});
 
-// Auto-refresh chat every 2 seconds
-setInterval(()=>{
-  if(currentChat) showChat(currentChat);
-}, 2000);
+/* Append new message without refetch */
+function appendMessage(msg) {
+  const messagesDiv = document.getElementById("messages");
+  const p = document.createElement("p");
+  p.className = "message";
+  p.innerHTML = `<strong>${msg.sender}:</strong> ${msg.content}`;
+  messagesDiv.appendChild(p);
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
 </script>
 
 </body>

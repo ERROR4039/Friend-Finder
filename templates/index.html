@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Friend Finder Chat</title>
+<style>
+  body { font-family: Arial, sans-serif; margin:0; height:100vh; display:flex; flex-direction:column; }
+  
+  /* Login Page */
+  #login { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; }
+  #login input { margin:10px; padding:10px; width:200px; }
+  #login button { padding:10px 20px; }
+
+  /* Main App */
+  #app { display:flex; height:100%; }
+  
+  /* Sidebar */
+  #sidebar { width:200px; background-color:#f1f1f1; padding:10px; border-left:1px solid #ccc; }
+  #sidebar h3 { margin-top:0; }
+  #sidebar ul { list-style:none; padding:0; }
+  #sidebar li { padding:8px; cursor:pointer; }
+  #sidebar li:hover { background-color:#ddd; }
+
+  /* Chat Area */
+  #chat { flex:1; display:flex; flex-direction:column; border-right:1px solid #ccc; }
+  #messages { flex:1; padding:10px; overflow-y:auto; background-color:#fafafa; }
+  .message { margin-bottom:10px; }
+  .message strong { color:#333; }
+  #members { padding:10px; border-top:1px solid #ccc; background-color:#eee; }
+  #newMessageDiv { padding:10px; border-top:1px solid #ccc; }
+  #newMessageDiv input { width:80%; padding:8px; }
+  #newMessageDiv button { padding:8px 12px; }
+</style>
+</head>
+<body>
+
+{% if not username %}
+<!-- LOGIN FORM -->
+<div id="login">
+  <h1>Friend Finder Chat</h1>
+  <form method="post">
+    <input type="text" name="username" placeholder="Enter username" required>
+    <button type="submit">Login</button>
+  </form>
+</div>
+{% else %}
+<!-- MAIN APP -->
+<div id="app">
+  <!-- Chat Area -->
+  <div id="chat">
+    <div id="messages">
+      <p>Select a friend or group from the sidebar</p>
+    </div>
+    <div id="members">
+      <p>Members will appear here</p>
+    </div>
+    <div id="newMessageDiv">
+      <input type="text" id="newMessage" placeholder="Type a message...">
+      <button onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <h3>Friends</h3>
+    <ul id="friendsList">
+      <li onclick="showChat('Alice')">Alice</li>
+      <li onclick="showChat('Bob')">Bob</li>
+    </ul>
+    <h3>Groups</h3>
+    <ul id="groupsList">
+      <li onclick="showChat('Study Group')">Study Group</li>
+      <li onclick="showChat('Gaming')">Gaming</li>
+    </ul>
+  </div>
+</div>
+{% endif %}
+
+<script>
+let currentChat = null;
+
+function showChat(name){
+  currentChat = name;
+  fetch("/get_chat/" + name)
+    .then(res => res.json())
+    .then(chat => {
+      const messagesDiv = document.getElementById("messages");
+      const membersDiv = document.getElementById("members");
+
+      messagesDiv.innerHTML = "";
+      chat.messages.forEach(msg=>{
+        const p = document.createElement("p");
+        p.className="message";
+        p.innerHTML = msg;
+        messagesDiv.appendChild(p);
+      });
+
+      membersDiv.innerHTML = "<strong>Members:</strong> " + chat.members.join(", ");
+      messagesDiv.scrollTop = messagesDiv.scrollHeight; // auto scroll
+    });
+}
+
+function sendMessage(){
+  const input = document.getElementById("newMessage");
+  const message = input.value;
+  if(!message || !currentChat) return;
+
+  fetch("/send_message", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({chat:currentChat, message:message})
+  }).then(res=>res.json())
+    .then(()=> {
+      input.value="";
+      showChat(currentChat);
+    });
+}
+
+// Auto-refresh chat every 2 seconds
+setInterval(()=>{
+  if(currentChat) showChat(currentChat);
+}, 2000);
+</script>
+
+</body>
+</html>
